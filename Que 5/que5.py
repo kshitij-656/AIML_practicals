@@ -6,10 +6,7 @@ from sklearn.naive_bayes import MultinomialNB
 from sklearn.metrics import confusion_matrix, accuracy_score, precision_score, recall_score, f1_score
 
 # 2. Load the SMS dataset
-data = pd.read_csv(
-    r"Que 5/spam.csv",
-    encoding="latin-1"
-)[["v1", "v2"]]
+data = pd.read_csv(r"Que 5/spam.csv", encoding="latin-1")[["v1", "v2"]]
 data.columns = ["label", "message"]
 
 # 3. Preprocess data (encode labels)
