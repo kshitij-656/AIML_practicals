@@ -1,114 +1,60 @@
-# 1. Import libraries
-import re
+import random
 
-from sklearn.feature_extraction.text import TfidfVectorizer
-
-
-# 2. Store keywords, example questions and answers
-FAQ = {
-    "admissions": {
-        "keywords": ("admission", "admissions", "apply", "eligibility", "application"),
-        "examples": ("How do I apply to the college?", "What documents do I need to enroll?",
-                     "When are applications open?", "Who is eligible for admission?"),
-        "answer": "The admissions office publishes deadlines, eligibility and required documents.",
+# 1. Define Intents, Keywords, and Responses
+intents = {
+    "greeting": {
+        "keywords": ["hi", "hello", "hey", "morning", "greetings"],
+        "responses": ["Hello! Welcome to the Computer Engineering Department. How can I help you?"]
+    },
+    "admission": {
+        "keywords": ["admission", "apply", "eligibility", "cutoff", "join", "enroll"],
+        "responses": ["Admissions are based on CET/JEE scores. Visit the main office or college website to apply."]
+    },
+    "courses": {
+        "keywords": ["course", "courses", "branch", "subject", "syllabus", "degree", "program"],
+        "responses": ["We offer B.E. in Computer, IT, ENTC, and Mechanical Engineering."]
     },
     "fees": {
-        "keywords": ("fee", "fees", "tuition", "payment", "scholarship"),
-        "examples": ("How much does the course cost?", "Can I pay my tuition online?",
-                     "Where can I see the fee structure?", "Are scholarships available?"),
-        "answer": "Ask the accounts office for the current fee schedule and payment options.",
+        "keywords": ["fee", "fees", "cost", "tuition", "payment", "scholarship"],
+        "responses": ["The annual tuition fee is ₹95,000. EBC and merit scholarships are available."]
     },
-    "timetable": {
-        "keywords": ("timetable", "schedule", "lecture", "class timings"),
-        "examples": ("When is my next lecture?", "What time does class start?",
-                     "Where can I find my timetable?", "How do I check my class schedule?"),
-        "answer": "Check the department notice board or student portal for your class timetable.",
+    "timings": {
+        "keywords": ["time", "timing", "hours", "open", "close", "schedule"],
+        "responses": ["College timings are Monday to Friday, 9:00 AM to 5:00 PM."]
     },
-    "library": {
-        "keywords": ("library", "book", "books", "borrow"),
-        "examples": ("Where can I borrow a book?", "Can I renew these books?",
-                     "What time does the library open?", "Where can I study quietly?"),
-        "answer": "The library desk can help with opening hours, borrowing and renewals.",
+    "placements": {
+        "keywords": ["placement", "job", "company", "companies", "package", "recruit"],
+        "responses": ["Our placement rate is 85% with top recruiters like TCS, Infosys, and Accenture."]
     },
-    "exams": {
-        "keywords": ("exam", "exams", "results", "hall ticket"),
-        "examples": ("Where can I find the exam dates?", "How do I download my hall ticket?",
-                     "When will the results come out?", "What is the exam schedule?"),
-        "answer": "The examination cell publishes exam dates, hall ticket notices and results.",
-    },
-    "contact": {
-        "keywords": ("contact", "phone", "email", "department office"),
-        "examples": ("How can I reach the department office?", "Who can I speak to at the college?",
-                     "What is the department phone number?", "Can I email the department?"),
-        "answer": "Use the contact directory on your college website to reach the department office.",
-    },
-}
-FALLBACK = "Try a question about admissions, fees, the timetable, the library, exams or contacts."
-
-
-# 3. Clean the message and match keywords
-def normalize(message):
-    return " ".join(re.findall(r"[a-z0-9]+", message.lower()))
-
-
-def keyword_intent(message):
-    text = f" {normalize(message)} "
-    scores = {
-        topic: sum(f" {word} " in text for word in entry["keywords"])
-        for topic, entry in FAQ.items()
+    "goodbye": {
+        "keywords": ["bye", "exit", "quit", "goodbye", "thanks", "thank you"],
+        "responses": ["Goodbye! Feel free to reach out if you have more questions."]
     }
-    highest = max(scores.values())
-    matches = [topic for topic, count in scores.items() if count == highest]
-    return matches[0] if highest and len(matches) == 1 else None
+}
 
+# 2. Function to detect intent and return a response
+def get_response(user_input):
+    # Convert input to lowercase for case-insensitive matching
+    user_input = user_input.lower()
+    
+    # Check each intent and its associated keywords
+    for intent, data in intents.items():
+        for keyword in data["keywords"]:
+            if keyword in user_input:
+                return random.choice(data["responses"])
+                
+    # Default fallback response if no keyword matches
+    return "Sorry, I didn't understand that. Please ask about admissions, courses, fees, timings, or placements."
 
-# 4. Learn TF-IDF features and match the closest example
-def train_intents():
-    topics, questions = [], []
-    for topic, entry in FAQ.items():
-        for question in entry["examples"]:
-            topics.append(topic)
-            questions.append(normalize(question))
+# 3. Main Chat Loop
+print("College Bot: Ask me anything about the college! (Type 'exit' to quit)\n")
 
-    tfidf = TfidfVectorizer(ngram_range=(1, 2), stop_words="english")
-    examples = tfidf.fit_transform(questions)
-    return tfidf, examples, topics
-
-
-def match_intent(message, model):
-    tfidf, examples, topics = model
-    query = tfidf.transform([normalize(message)])
-    # The dot product of normalized TF-IDF vectors gives cosine similarity.
-    scores = (examples @ query.T).toarray().ravel()
-    best = scores.argmax()
-    if scores[best] >= 0.25:
-        return topics[best]
-    return None
-
-
-# 5. Choose an answer using the selected matching mode
-def reply(message, mode, model):
-    topic = None
-    if mode != "intent":
-        topic = keyword_intent(message)
-    if topic is None and mode != "keyword":
-        topic = match_intent(message, model)
-    return FAQ[topic]["answer"] if topic else FALLBACK
-
-# 6. Ask questions until the user types bye
-model = train_intents()
-mode = input("Matching mode (keyword, intent, both) [both]: ").strip().lower() or "both"
-while mode not in ("keyword", "intent", "both"):
-    mode = input("Enter keyword, intent or both: ").strip().lower()
-
-print("College FAQ chatbot. Type 'bye' to exit.")
 while True:
-    try:
-        message = input("You: ").strip()
-    except EOFError:
+    user_query = input("You: ")
+    
+    if user_query.lower() in ["exit", "quit", "bye"]:
+        print("College Bot: Goodbye!")
         break
-    if normalize(message) in {"bye", "quit", "exit"}:
-        print("Bot: Goodbye!")
-        break
-    if message:
-        print("Bot:", reply(message, mode, model))
+        
+    reply = get_response(user_query)
+    print("College Bot:", reply)
