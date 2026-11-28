@@ -23,7 +23,7 @@ model.fit(x_train, y_train)
 # 6. Predict test scores
 y_pred = model.predict(x_test)
 print("Actual Scores   :", y_test)
-print("Predicted Scores:", y_pred.round(2))
+print("Predicted Scores:", y_pred)
 
 # 7. Evaluate model performance
 mse = mean_squared_error(y_test, y_pred)
