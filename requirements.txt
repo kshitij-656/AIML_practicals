@@ -1,4 +1,4 @@
-# Dependencies for Questions 5-11. Questions 1-4, 12 and 13 use the standard library.
+# Dependencies for Questions 5-11 and 14. Questions 1-4, 12 and 13 use the standard library.
 # Verified with Python 3.12.10 and the package versions listed below.
 # NumPy 2.5.5, pandas 3.1.1, scikit-learn 1.9.1, SciPy 1.18.1, XGBoost 3.4.1.
 numpy>=1.24,<3

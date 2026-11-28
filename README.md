@@ -1,6 +1,6 @@
 # AI and ML practicals
 
-This repository contains the revised list of 13 practicals. Run the scripts from the repository root so their dataset paths resolve. The examples were tested with Python 3.12.10.
+This repository contains 14 practicals. Run the scripts from the repository root so their dataset paths resolve. The examples were tested with Python 3.12.10.
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -28,6 +28,7 @@ If pyenv reports that no Python version is selected, run `pyenv versions` to fin
 | 11 | Match college questions by keywords, TF-IDF intent similarity, or both. | Choose a mode, ask a question, then type `bye` to exit |
 | 12 | Apply Alpha-Beta pruning to a Tic-Tac-Toe position and choose the best move for O. | Built-in game position |
 | 13 | Solve N-Queens by backtracking and by branch and bound. The bound checks whether enough future rows can still take a queen. | Four queens by default |
+| 14 | Compare K-Means and Gaussian Mixture clustering with a test split and five-fold cross-validation. Use the best model to find the highest-spending segment. | `Que 14/Mall_Customers.csv` · [Kaggle dataset](https://www.kaggle.com/datasets/shwetabh123/mall-customers) |
 
 `Iris.csv` contains the 150 Iris observations distributed with scikit-learn. The `species` column is used for classification in Question 10 and for comparison after clustering in Question 8.
 
