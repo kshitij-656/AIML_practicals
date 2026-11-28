@@ -8,8 +8,8 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 data = pd.read_csv("Que 7/student_scores.csv")
 
 # 3. Separate study hours from scores
-x = data[["Hours"]]
-y = data["Scores"]
+x = data[["Hours"]].values
+y = data["Scores"].values
 
 # 4. Split data into train and test sets
 x_train, x_test, y_train, y_test = train_test_split(
@@ -22,22 +22,17 @@ model.fit(x_train, y_train)
 
 # 6. Predict test scores
 y_pred = model.predict(x_test)
-print(f"Score = {model.intercept_:.2f} + {model.coef_[0]:.2f} * Hours")
-results = pd.DataFrame({
-    "Hours": x_test["Hours"],
-    "Actual score": y_test,
-    "Predicted score": y_pred.round(2)
-})
-print(results.to_string(index=False))
+print("Actual Scores   :", y_test)
+print("Predicted Scores:", y_pred.round(2))
 
 # 7. Evaluate model performance
 mse = mean_squared_error(y_test, y_pred)
-print(f"\nMAE: {mean_absolute_error(y_test, y_pred):.3f}")
-print(f"MSE: {mse:.3f}")
-print(f"RMSE: {mse ** 0.5:.3f}")
-print(f"R-squared: {r2_score(y_test, y_pred):.3f}")
+print("\nMAE :", round(mean_absolute_error(y_test, y_pred), 2))
+print("MSE :", round(mse, 2))
+print("RMSE:", round(mse ** 0.5, 2))
+print("R2  :", round(r2_score(y_test, y_pred), 2))
 
-# 8. Predict a score for the hours entered
-hours = float(input("\nEnter study hours [9.25]: ") or 9.25)
-score = model.predict(pd.DataFrame({"Hours": [hours]}))[0]
-print(f"Predicted score for {hours:g} study hours: {score:.2f}")
+# 8. Predict score for user input
+hours = float(input("\nEnter study hours: "))
+score = model.predict([[hours]])[0]
+print("Predicted Score:", round(score, 2))
