@@ -1,47 +1,53 @@
-# 1. Create an undirected graph
-from collections import deque
-
+# Undirected graph using adjacency list
 graph = {
-    "A": ["B", "C"],
-    "B": ["A", "D", "E"],
-    "C": ["A", "F"],
-    "D": ["B"],
-    "E": ["B", "F"],
-    "F": ["C", "E"]
+    'A': ['B', 'C'],
+    'B': ['A', 'D', 'E'],
+    'C': ['A', 'F', 'G'],
+    'D': ['B', 'H'],
+    'E': ['B'],
+    'F': ['C'],
+    'G': ['C'],
+    'H': ['D']
 }
 
+# Recursive Depth-First Search (DFS)
+def dfs(graph, vertex, visited=None):
+    if visited is None:
+        visited = set()
 
-# 2. Depth-first search uses recursion
-def dfs(graph, vertex, visited):
     visited.add(vertex)
-    order = [vertex]
+    result = [vertex]
 
-    for neighbor in graph[vertex]:
-        if neighbor not in visited:
-            order.extend(dfs(graph, neighbor, visited))
+    for neighbour in graph[vertex]:
+        if neighbour not in visited:
+            result.extend(dfs(graph, neighbour, visited))
 
-    return order
+    return result
 
-
-# 3. Breadth-first search uses a queue
+# Breadth-First Search (BFS) using queue
 def bfs(graph, start):
     visited = {start}
-    queue = deque([start])
-    order = []
+    queue = [start]
+    result = []
 
     while queue:
-        vertex = queue.popleft()
-        order.append(vertex)
+        vertex = queue.pop(0)
+        result.append(vertex)
 
-        for neighbor in graph[vertex]:
-            if neighbor not in visited:
-                visited.add(neighbor)
-                queue.append(neighbor)
+        for neighbour in graph[vertex]:
+            if neighbour not in visited:
+                visited.add(neighbour)
+                queue.append(neighbour)
 
-    return order
+    return result
 
+# Take starting node input from user
+print("Available vertices:", list(graph.keys()))
+start = input("Enter starting vertex (e.g. A): ").strip().upper()
 
-# 4. Traverse the graph from A
-if __name__ == "__main__":
-    print("DFS Traversal:", dfs(graph, "A", set()))
-    print("BFS Traversal:", bfs(graph, "A"))
+# Run and print traversals
+if start in graph:
+    print("\nDFS Traversal:", dfs(graph, start))
+    print("BFS Traversal:", bfs(graph, start))
+else:
+    print("Invalid vertex!")
