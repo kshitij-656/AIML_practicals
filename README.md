@@ -26,7 +26,7 @@ If pyenv reports that no Python version is selected, run `pyenv versions` to fin
 | 9 | Convert email word counts to TF-IDF and compare KNN and a linear SVM. | `Que 9/emails/emails.csv` |
 | 10 | Compare AdaBoost, Gradient Boosting, XGBoost, hard voting, and soft voting on the same Iris split. | `Que 8/Iris.csv` |
 | 11 | Match college questions by keywords, TF-IDF intent similarity, or both. | Choose a mode, ask a question, then type `bye` to exit |
-| 12 | Apply Alpha-Beta pruning to a Tic-Tac-Toe position and choose the best move for O. | Built-in game position |
+| 12 | Use Alpha-Beta pruning to find the optimal value of a two-player game tree. | Enter eight leaf values or press Enter for the defaults |
 | 13 | Solve N-Queens by backtracking and by branch and bound. The bound checks whether enough future rows can still take a queen. | Four queens by default |
 | 14 | Compare K-Means and Gaussian Mixture clustering with a test split and five-fold cross-validation. Use the best model to find the highest-spending segment. | `Que 14/Mall_Customers.csv` · [Kaggle dataset](https://www.kaggle.com/datasets/shwetabh123/mall-customers) |
 

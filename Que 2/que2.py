@@ -1,73 +1,91 @@
+
 import heapq
 import math
 
-# Grid: 0 = free, 1 = wall
-grid = [
-    [0, 0, 0, 0, 0],
-    [0, 1, 1, 1, 0],
-    [0, 0, 0, 1, 0],
-    [0, 1, 0, 0, 0],
-    [0, 0, 0, 0, 0]
-]
+# 1. Define graph
+graph = {
+    'A': [('B', 1), ('C', 4)],
+    'B': [('D', 2), ('E', 5)],
+    'C': [('E', 1)],
+    'D': [('G', 3)],
+    'E': [('G', 2)],
+    'G': []
+}
 
-# Heuristic functions
-def heuristic(a, b, mode):
-    if mode == "manhattan":
-        return abs(a[0] - b[0]) + abs(a[1] - b[1])
-    else:
-        return math.sqrt((a[0] - b[0])**2 + (a[1] - b[1])**2)
+# 2. Define coordinates of nodes
+coordinates = {
+    'A': (0, 0),
+    'B': (1, 0),
+    'C': (0, 1),
+    'D': (2, 0),
+    'E': (1, 1),
+    'G': (3, 1)
+}
 
-# A* pathfinding function
-def astar(start, goal, mode):
-    queue = [(heuristic(start, goal, mode), 0, start)]
+# 3. Manhattan distance
+def manhattan(a, b):
+    x1, y1 = coordinates[a]
+    x2, y2 = coordinates[b]
+    return abs(x1 - x2) + abs(y1 - y2)
+
+# 4. Euclidean distance
+def euclidean(a, b):
+    x1, y1 = coordinates[a]
+    x2, y2 = coordinates[b]
+    return math.sqrt((x1-x2)**2 + (y1-y2)**2)
+
+# 5. A* Algorithm
+def astar(start, goal, heuristic):
+    queue = [(heuristic(start, goal), 0, start)]
     cost = {start: 0}
     parent = {start: None}
-    explored = 0
 
     while queue:
-        f, g, curr = heapq.heappop(queue)
-        if g != cost[curr]:
+        priority, current_cost, current = heapq.heappop(queue)
+
+        if current_cost != cost[current]:
             continue
-        explored += 1
 
-        if curr == goal:
+        if current == goal:
             path = []
-            while curr is not None:
-                path.append(curr)
-                curr = parent[curr]
+            node = goal
+
+            while node is not None:
+                path.append(node)
+                node = parent[node]
+
             path.reverse()
-            return path, cost[goal], explored
+            return path, cost[goal]
 
-        # Check 4-directional neighbors
-        for dx, dy in [(-1,0), (1,0), (0,-1), (0,1)]:
-            nx, ny = curr[0] + dx, curr[1] + dy
-            nxt = (nx, ny)
-            if 0 <= nx < 5 and 0 <= ny < 5 and grid[nx][ny] == 0:
-                new_cost = cost[curr] + 1
-                if nxt not in cost or new_cost < cost[nxt]:
-                    cost[nxt] = new_cost
-                    parent[nxt] = curr
-                    priority = new_cost + heuristic(nxt, goal, mode)
-                    heapq.heappush(queue, (priority, new_cost, nxt))
+        for neighbor, weight in graph[current]:
+            new_cost = current_cost + weight
 
-    return None, 0, explored
+            if neighbor not in cost or new_cost < cost[neighbor]:
+                cost[neighbor] = new_cost
+                parent[neighbor] = current
 
-# Take start and goal input
-print("5x5 Grid (0=Free, 1=Wall):")
-for row in grid:
-    print(row)
+                new_priority = new_cost + heuristic(neighbor, goal)
+                heapq.heappush(
+                    queue, (new_priority, new_cost, neighbor)
+                )
 
-sx, sy = map(int, input("\nEnter start row and col (e.g. 0 0): ").split())
-gx, gy = map(int, input("Enter goal row and col (e.g. 4 4): ").split())
-start, goal = (sx, sy), (gx, gy)
+    return None
 
-# Compare both heuristics
-for mode in ["manhattan", "euclidean"]:
-    path, total_cost, nodes = astar(start, goal, mode)
-    print(f"\n--- {mode.upper()} HEURISTIC ---")
-    if path:
-        print("Path:", path)
-        print("Path Cost:", total_cost)
-        print("Nodes Explored:", nodes)
-    else:
-        print("No path found!")
+# 6. Run A* with both heuristics
+result1 = astar('A', 'G', manhattan)
+result2 = astar('A', 'G', euclidean)
+
+# 7. Compare results
+print("A* using Manhattan Distance:")
+print("Path:", result1[0])
+print("Cost:", result1[1])
+
+print("\nA* using Euclidean Distance:")
+print("Path:", result2[0])
+print("Cost:", result2[1])
+
+print("\nComparison:")
+if result1[1] == result2[1]:
+    print("Both heuristics found the same path cost.")
+else:
+    print("Both heuristics found different path costs.")
