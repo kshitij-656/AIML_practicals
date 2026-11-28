@@ -57,56 +57,60 @@ def minimax(is_max):
 
         return best
 
-def evaluate_moves():
-    scores = {}
-    for position, cell in enumerate(board):
-        if cell == " ":
-            board[position] = "O"
-            scores[position] = minimax(False)
-            board[position] = " "
-    return scores
+def best_move():
+    best = -1000
+    move = -1
 
+    for i in range(9):
+        if board[i] == " ":
+            board[i] = "O"
+            score = minimax(False)
+            board[i] = " "
 
-def best_move(scores=None):
-    if scores is None:
-        scores = evaluate_moves()
-    return max(scores, key=scores.get, default=-1)
+            if score > best:
+                best = score
+                move = i
 
+    return move
 
-def main():
-    board[:] = [" "] * 9
-    print("TIC TAC TOE")
-    print("You are X and the computer is O. Positions run from 0 to 8.")
-    print("Minimax scores for O: 1 = forced win, 0 = draw, -1 = forced loss.")
+print("TIC TAC TOE")
+print("You are X and Computer is O")
+print("Positions are from 0 to 8")
 
-    while check_winner() is None and " " in board:
-        print_board()
-        try:
-            position = int(input("Enter position (0-8): "))
-        except ValueError:
-            print("Enter a number from 0 to 8.")
-            continue
-        except EOFError:
-            return
-
-        if not 0 <= position <= 8 or board[position] != " ":
-            print("Invalid position! Try again.")
-            continue
-
-        board[position] = "X"
-        if check_winner() or " " not in board:
-            break
-
-        scores = evaluate_moves()
-        move = best_move(scores)
-        print("Minimax scores by position:", scores)
-        print("Computer chooses position:", move)
-        board[move] = "O"
-
+while True:
     print_board()
-    messages = {"X": "Human wins!", "O": "Computer wins!", None: "Game draw!"}
-    print(messages[check_winner()])
 
+    # Human move
+    pos = int(input("Enter position (0-8): "))
 
-if __name__ == "__main__":
-    main()
+    if pos < 0 or pos > 8 or board[pos] != " ":
+        print("Invalid position! Try again.")
+        continue
+
+    board[pos] = "X"
+
+    if check_winner() == "X":
+        print_board()
+        print("Human Wins!")
+        break
+
+    if " " not in board:
+        print_board()
+        print("Game Draw!")
+        break
+
+    # Computer move using Minimax
+    move = best_move()
+    board[move] = "O"
+
+    print("Computer chooses position:", move)
+
+    if check_winner() == "O":
+        print_board()
+        print("Computer Wins!")
+        break
+
+    if " " not in board:
+        print_board()
+        print("Game Draw!")
+        break
