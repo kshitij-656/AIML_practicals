@@ -1,57 +1,53 @@
 # 1. Import libraries
-import numpy as np
 import pandas as pd
-from sklearn.cluster import KMeans
-from sklearn.metrics import (average_precision_score, confusion_matrix,
-                             precision_recall_fscore_support, roc_auc_score, silhouette_score)
-from sklearn.preprocessing import StandardScaler
+from sklearn.ensemble import AdaBoostClassifier, GradientBoostingClassifier, VotingClassifier
+from sklearn.metrics import accuracy_score, confusion_matrix, precision_recall_fscore_support
+from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
+from xgboost import XGBClassifier
 
 
-FEATURES = ["dur", "spkts", "dpkts", "sbytes", "dbytes", "rate", "sload", "dload"]
+# 2. Load the same Iris.csv used in Question 8
+data = pd.read_csv("Que 8/Iris.csv")
+X = data.drop(columns="species")
+y = data["species"].map({"setosa": 0, "versicolor": 1, "virginica": 2})
 
-
-# 2. Load the flow data
-train = pd.read_csv(r"C:\sarthak\code\college_codes\Aiml\SABO\Que 10\UNSW_NB15_training-set.csv", usecols=FEATURES)
-test = pd.read_csv(r"C:\sarthak\code\college_codes\Aiml\SABO\Que 10\UNSW_NB15_testing-set.csv", usecols=FEATURES + ["label"])
-
-# 3. Log-transform and scale the features
-scaler = StandardScaler()
-X_train = scaler.fit_transform(np.log1p(train[FEATURES]))
-X_test = scaler.transform(np.log1p(test[FEATURES]))
-
-# 4. Fit K-Means on the training flows
-model = KMeans(n_clusters=4, n_init=10, random_state=42).fit(X_train)
-
-# 5. Flag test flows beyond the 95th percentile of training distances
-train_distance = model.transform(X_train).min(axis=1)
-cutoff = np.percentile(train_distance, 95)
-scores = model.transform(X_test).min(axis=1)
-flagged = (scores > cutoff).astype(int)
-clusters = model.predict(X_test)
-
-# 6. Evaluate clustering and flagged flows
-silhouette = silhouette_score(
-    X_test, clusters, sample_size=min(len(X_test), 2000), random_state=42
+# 3. Split data into train and test sets
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, stratify=y, random_state=42
 )
 
-print(f"Training flows: {len(train)} | Test flows: {len(test)}")
-print(f"Training inertia: {model.inertia_:.2f}")
-print(f"Test silhouette (sampled): {silhouette:.3f}")
-print(f"Distance cutoff: {cutoff:.3f} | Flagged test flows: {flagged.sum()}")
+# 4. Set up the boosting models and both voting methods
+models = {
+    "AdaBoost": AdaBoostClassifier(n_estimators=50, random_state=42),
+    "Gradient Boosting": GradientBoostingClassifier(n_estimators=100, random_state=42),
+    "XGBoost": XGBClassifier(
+        n_estimators=100, max_depth=3, learning_rate=0.1, objective="multi:softprob",
+        eval_metric="mlogloss", n_jobs=1, random_state=42
+    ),
+}
 
-# The label is used only to evaluate the results.
-y = test["label"]
-results = pd.DataFrame({"cluster": clusters, "attack": y})
-summary = results.groupby("cluster")["attack"].agg(flows="size", attack_share="mean")
-print("\nTest clusters and their labeled attack shares:")
-print(summary.round(3).to_string())
-print(f"Highest attack share: cluster {summary['attack_share'].idxmax()}")
-print("Confusion matrix (rows = actual, columns = flagged, order = normal, attack):")
-print(confusion_matrix(y, flagged, labels=[0, 1]))
-precision, recall, f1, _ = precision_recall_fscore_support(
-    y, flagged, average="binary", zero_division=0
-)
-print(f"Attack precision: {precision:.3f} | Recall: {recall:.3f} | F1: {f1:.3f}")
-print(f"ROC AUC: {roc_auc_score(y, scores):.3f}")
-print(f"Average precision: {average_precision_score(y, scores):.3f}")
-print("Distance from a center measures unusual traffic. Attack recall shows how many attacks it caught.")
+# Hard voting counts class predictions. Soft voting averages probabilities.
+boosters = [(name, model) for name, model in models.items()]
+models["Hard Voting"] = VotingClassifier(estimators=boosters, voting="hard")
+models["Soft Voting"] = VotingClassifier(estimators=boosters, voting="soft")
+
+# 5. Cross-validate, train and test each model
+folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+results = []
+for name, model in models.items():
+    cv_f1 = cross_val_score(model, X_train, y_train, cv=folds, scoring="f1_macro").mean()
+    model.fit(X_train, y_train)
+    pred = model.predict(X_test)
+    p, r, f1, _ = precision_recall_fscore_support(y_test, pred, average="macro", zero_division=0)
+    results.append((name, cv_f1, accuracy_score(y_test, pred), p, r, f1))
+    print(f"{name} confusion matrix (rows = actual, columns = predicted):")
+    print(confusion_matrix(y_test, pred), "\n")
+
+# 6. Compare the scores
+columns = ["Model", "CV macro F1", "Test accuracy", "Test macro precision",
+           "Test macro recall", "Test macro F1"]
+scores = pd.DataFrame(results, columns=columns)
+best = scores["Test macro F1"].max()
+print(f"Iris dataset | Train: {len(y_train)} | Test: {len(y_test)}")
+print(scores.round(3).to_string(index=False))
+print("Highest test macro F1:", ", ".join(scores.loc[scores["Test macro F1"] == best, "Model"]))

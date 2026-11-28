@@ -1,51 +1,66 @@
-# 1. Import libraries
-import pandas as pd
-from scipy.sparse import csr_matrix
-from sklearn.feature_extraction.text import TfidfTransformer
-from sklearn.metrics import accuracy_score, confusion_matrix, precision_recall_fscore_support
-from sklearn.model_selection import train_test_split
-from sklearn.neighbors import KNeighborsClassifier
-from sklearn.svm import LinearSVC
+# 1. Winning lines for Tic-Tac-Toe
+wins = [(0, 1, 2), (3, 4, 5), (6, 7, 8),
+        (0, 3, 6), (1, 4, 7), (2, 5, 8),
+        (0, 4, 8), (2, 4, 6)]
 
 
-# 2. Load the email dataset (pandas reads the CSV inside the ZIP)
-data = pd.read_csv(r"C:\sarthak\code\college_codes\Aiml\SABO\Que 12\emails\emails.csv")
+def winner(board):
+    for a, b, c in wins:
+        if board[a] == board[b] == board[c] != " ":
+            return board[a]
+    return None
 
-# 3. Separate the word counts and spam labels
-counts = data.drop(columns=["Prediction", "Email No."], errors="ignore")
-X = csr_matrix(counts.to_numpy(dtype="float32"))
-y = data["Prediction"]
 
-# 4. Split data into train and test sets
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
-)
+# 2. Search the tree, pruning when alpha reaches beta
+def alpha_beta(board, turn, alpha, beta):
+    result = winner(board)
+    if result == "O":
+        return 1
+    if result == "X":
+        return -1
+    if " " not in board:
+        return 0
 
-# 5. Convert word counts to TF-IDF features
-tfidf = TfidfTransformer(sublinear_tf=True)
-X_train = tfidf.fit_transform(X_train)
-X_test = tfidf.transform(X_test)
+    best = -2 if turn == "O" else 2
+    next_turn = "X" if turn == "O" else "O"
+    for i in range(9):
+        if board[i] != " ":
+            continue
 
-# 6. Train and evaluate KNN and a linear SVM
-models = {
-    "KNN": KNeighborsClassifier(n_neighbors=5, metric="cosine", algorithm="brute"),
-    "Linear SVM": LinearSVC(random_state=42),
-}
-results = []
-print(f"Train emails: {len(y_train)} | Test emails: {len(y_test)}")
-print("0 = normal, 1 = spam")
-for name, model in models.items():
-    pred = model.fit(X_train, y_train).predict(X_test)
-    print(f"\n{name} confusion matrix (rows = actual, columns = predicted):")
-    print(confusion_matrix(y_test, pred, labels=[0, 1]))
-    precision, recall, f1, _ = precision_recall_fscore_support(
-        y_test, pred, average="binary", zero_division=0
-    )
-    results.append((name, accuracy_score(y_test, pred), precision, recall, f1))
+        board[i] = turn
+        value = alpha_beta(board, next_turn, alpha, beta)
+        board[i] = " "
 
-# 7. Compare the test scores
-print("\nTest performance for the spam class:")
-scores = pd.DataFrame(results, columns=["Model", "Accuracy", "Precision", "Recall", "F1"])
-print(scores.round(3).to_string(index=False))
-best_f1 = scores["F1"].max()
-print("Highest spam F1:", ", ".join(scores.loc[scores["F1"] == best_f1, "Model"]))
+        if turn == "O":
+            best = max(best, value)
+            alpha = max(alpha, best)
+        else:
+            best = min(best, value)
+            beta = min(beta, best)
+
+        if alpha >= beta:
+            break
+
+    return best
+
+
+# 3. Compare the legal moves for O
+def move_scores(board):
+    scores = {}
+    for i in range(9):
+        if board[i] == " ":
+            board[i] = "O"
+            scores[i] = alpha_beta(board, "X", -2, 2)
+            board[i] = " "
+    return scores
+
+
+if __name__ == "__main__":
+    board = ["X", " ", "X", "O", "O", " ", " ", " ", "X"]
+    print("Board (positions 0-8):")
+    for i in range(0, 9, 3):
+        print(" | ".join(board[i:i + 3]))
+
+    scores = move_scores(board)
+    print("Scores for O (1 = win, 0 = draw, -1 = loss):", scores)
+    print("Best move for O:", max(scores, key=scores.get))

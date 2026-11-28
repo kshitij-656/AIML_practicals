@@ -1,61 +1,114 @@
 # 1. Import libraries
-import numpy as np
-import pandas as pd
-from sklearn.metrics import davies_bouldin_score, pairwise_distances, silhouette_score
-from sklearn.preprocessing import StandardScaler
+import re
+
+from sklearn.feature_extraction.text import TfidfVectorizer
 
 
-# 2. Define K-Medoids
-def kmedoids(distances, k, unique_rows, seed=42, restarts=5, max_iter=100):
-    rng = np.random.default_rng(seed)
-    best_cost = np.inf
-    for _ in range(restarts):
-        medoids = rng.choice(unique_rows, size=k, replace=False)
-        for _ in range(max_iter):
-            old_medoids = medoids.copy()
-            labels = distances[:, old_medoids].argmin(axis=1)
-            for cluster in range(k):
-                # Pick the member with the smallest total distance to the group.
-                members = np.flatnonzero(labels == cluster)
-                totals = distances[np.ix_(members, members)].sum(axis=1)
-                medoids[cluster] = members[totals.argmin()]
-            if np.array_equal(medoids, old_medoids):
-                break
+# 2. Store keywords, example questions and answers
+FAQ = {
+    "admissions": {
+        "keywords": ("admission", "admissions", "apply", "eligibility", "application"),
+        "examples": ("How do I apply to the college?", "What documents do I need to enroll?",
+                     "When are applications open?", "Who is eligible for admission?"),
+        "answer": "The admissions office publishes deadlines, eligibility and required documents.",
+    },
+    "fees": {
+        "keywords": ("fee", "fees", "tuition", "payment", "scholarship"),
+        "examples": ("How much does the course cost?", "Can I pay my tuition online?",
+                     "Where can I see the fee structure?", "Are scholarships available?"),
+        "answer": "Ask the accounts office for the current fee schedule and payment options.",
+    },
+    "timetable": {
+        "keywords": ("timetable", "schedule", "lecture", "class timings"),
+        "examples": ("When is my next lecture?", "What time does class start?",
+                     "Where can I find my timetable?", "How do I check my class schedule?"),
+        "answer": "Check the department notice board or student portal for your class timetable.",
+    },
+    "library": {
+        "keywords": ("library", "book", "books", "borrow"),
+        "examples": ("Where can I borrow a book?", "Can I renew these books?",
+                     "What time does the library open?", "Where can I study quietly?"),
+        "answer": "The library desk can help with opening hours, borrowing and renewals.",
+    },
+    "exams": {
+        "keywords": ("exam", "exams", "results", "hall ticket"),
+        "examples": ("Where can I find the exam dates?", "How do I download my hall ticket?",
+                     "When will the results come out?", "What is the exam schedule?"),
+        "answer": "The examination cell publishes exam dates, hall ticket notices and results.",
+    },
+    "contact": {
+        "keywords": ("contact", "phone", "email", "department office"),
+        "examples": ("How can I reach the department office?", "Who can I speak to at the college?",
+                     "What is the department phone number?", "Can I email the department?"),
+        "answer": "Use the contact directory on your college website to reach the department office.",
+    },
+}
+FALLBACK = "Try a question about admissions, fees, the timetable, the library, exams or contacts."
 
-        nearest = distances[:, medoids]
-        cost = nearest.min(axis=1).sum()
-        if cost < best_cost:
-            best_medoids, best_labels, best_cost = medoids, nearest.argmin(axis=1), cost
-    return best_medoids, best_labels, best_cost
+
+# 3. Clean the message and match keywords
+def normalize(message):
+    return " ".join(re.findall(r"[a-z0-9]+", message.lower()))
 
 
-# 3. Load and clean telecom usage data
-data = pd.read_csv(r"C:\sarthak\code\college_codes\Aiml\SABO\Que 11\IndiaTelecomData.csv")
-columns = ["calls_made", "data_used", "sms_sent"]
-usage = data[columns].apply(pd.to_numeric, errors="coerce").dropna()
-usage = usage[(usage >= 0).all(axis=1)]
-if len(usage) > 2500:
-    usage = usage.sample(2500, random_state=42)  # Limit the size of the distance matrix.
+def keyword_intent(message):
+    text = f" {normalize(message)} "
+    scores = {
+        topic: sum(f" {word} " in text for word in entry["keywords"])
+        for topic, entry in FAQ.items()
+    }
+    highest = max(scores.values())
+    matches = [topic for topic, count in scores.items() if count == highest]
+    return matches[0] if highest and len(matches) == 1 else None
 
-# 4. Scale the data and run K-Medoids
-k = 3
-X = StandardScaler().fit_transform(usage)
-_, unique_rows = np.unique(X, axis=0, return_index=True)
-if not 2 <= k <= len(unique_rows) or k >= len(usage):
-    raise ValueError("Choose at least 2 clusters and fewer clusters than usable rows.")
-distances = pairwise_distances(X)
-medoids, labels, cost = kmedoids(distances, k, unique_rows)
 
-# 5. Evaluate and describe the clusters
-print(f"Customers clustered: {len(usage)}")
-print(f"Total distance to medoids: {cost:.2f}")
-print(f"Silhouette: {silhouette_score(distances, labels, metric='precomputed'):.3f}")
-print(f"Davies-Bouldin: {davies_bouldin_score(X, labels):.3f}")
-print("\nMedoids (actual customer usage profiles):")
-print(usage.iloc[medoids].reset_index(drop=True).rename_axis("cluster").to_string())
-print("\nCluster sizes and average usage for plan design:")
-groups = usage.assign(cluster=labels).groupby("cluster")
-averages = groups.mean()
-print(averages.assign(customers=groups.size()).round(2).to_string())
-for feature, cluster in averages.idxmax().items():
-    print(f"Highest average {feature}: cluster {cluster}")
+# 4. Learn TF-IDF features and match the closest example
+def train_intents():
+    topics, questions = [], []
+    for topic, entry in FAQ.items():
+        for question in entry["examples"]:
+            topics.append(topic)
+            questions.append(normalize(question))
+
+    tfidf = TfidfVectorizer(ngram_range=(1, 2), stop_words="english")
+    examples = tfidf.fit_transform(questions)
+    return tfidf, examples, topics
+
+
+def match_intent(message, model):
+    tfidf, examples, topics = model
+    query = tfidf.transform([normalize(message)])
+    # The dot product of normalized TF-IDF vectors gives cosine similarity.
+    scores = (examples @ query.T).toarray().ravel()
+    best = scores.argmax()
+    if scores[best] >= 0.25:
+        return topics[best]
+    return None
+
+
+# 5. Choose an answer using the selected matching mode
+def reply(message, mode, model):
+    topic = None
+    if mode != "intent":
+        topic = keyword_intent(message)
+    if topic is None and mode != "keyword":
+        topic = match_intent(message, model)
+    return FAQ[topic]["answer"] if topic else FALLBACK
+
+# 6. Ask questions until the user types bye
+model = train_intents()
+mode = input("Matching mode (keyword, intent, both) [both]: ").strip().lower() or "both"
+while mode not in ("keyword", "intent", "both"):
+    mode = input("Enter keyword, intent or both: ").strip().lower()
+
+print("College FAQ chatbot. Type 'bye' to exit.")
+while True:
+    try:
+        message = input("You: ").strip()
+    except EOFError:
+        break
+    if normalize(message) in {"bye", "quit", "exit"}:
+        print("Bot: Goodbye!")
+        break
+    if message:
+        print("Bot:", reply(message, mode, model))

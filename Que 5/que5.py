@@ -1,62 +1,52 @@
-# Adjacency map of regions (Australia map)
-graph = {
-    'WA': ['NT', 'SA'],
-    'NT': ['WA', 'SA', 'Q'],
-    'SA': ['WA', 'NT', 'Q', 'NSW', 'V'],
-    'Q':  ['NT', 'SA', 'NSW'],
-    'NSW':['Q', 'SA', 'V'],
-    'V':  ['SA', 'NSW'],
-    'T':  []
-}
+# 1. Import libraries
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.metrics import confusion_matrix, accuracy_score, precision_score, recall_score, f1_score
 
-# Check if assigning color is valid
-def is_safe(node, color, assigned):
-    for neighbor in graph[node]:
-        if neighbor in assigned and assigned[neighbor] == color:
-            return False
-    return True
+# 2. Load the SMS dataset
+data = pd.read_csv(
+    r"Que 5/spam.csv",
+    encoding="latin-1"
+)[["v1", "v2"]]
+data.columns = ["label", "message"]
 
-# Pick uncolored region with fewest valid colors (MRV)
-def select_mrv_node(assigned, colors):
-    best_node = None
-    min_options = 999
+# 3. Preprocess data (encode labels)
+data["label"] = data["label"].map({"ham": 0, "spam": 1})
+x = data["message"]
+y = data["label"]
 
-    for node in graph:
-        if node not in assigned:
-            valid_count = 0
-            for c in colors:
-                if is_safe(node, c, assigned):
-                    valid_count += 1
-            if valid_count < min_options:
-                min_options = valid_count
-                best_node = node
-    return best_node
+# 4. Split data into train and test sets
+x_train, x_test, y_train, y_test = train_test_split(
+    x, y, test_size=0.25, random_state=42
+)
 
-# Backtracking search with MRV
-def map_coloring(assigned, colors):
-    if len(assigned) == len(graph):
-        return True
+# 5. Convert text to word count features
+vec = CountVectorizer()
+x_train_vec = vec.fit_transform(x_train)
+x_test_vec = vec.transform(x_test)
 
-    node = select_mrv_node(assigned, colors)
-    for c in colors:
-        if is_safe(node, c, assigned):
-            assigned[node] = c
-            if map_coloring(assigned, colors):
-                return True
-            del assigned[node]
+# 6. Train Multinomial Naive Bayes model
+model = MultinomialNB()
+model.fit(x_train_vec, y_train)
 
-    return False
+# 7. Predict on test data
+y_pred = model.predict(x_test_vec)
 
-# Take colors from user
-print("Regions to color:", list(graph.keys()))
-raw = input("Enter colors separated by space (e.g. Red Green Blue): ")
-colors = raw.split()
+# 8. Evaluate model performance
+print("Confusion Matrix:\n", confusion_matrix(y_test, y_pred))
+print("\nAccuracy :", round(accuracy_score(y_test, y_pred), 2))
+print("Precision:", round(precision_score(y_test, y_pred), 2))
+print("Recall   :", round(recall_score(y_test, y_pred), 2))
+print("F1-Score :", round(f1_score(y_test, y_pred), 2))
 
-# Solve and display result
-assigned = {}
-if map_coloring(assigned, colors):
-    print("\nMap Colouring Solution:")
-    for region in graph:
-        print(region, "->", assigned[region])
+# 9. Predict on user input SMS
+msg = input("\nEnter an SMS message to test: ")
+msg_vec = vec.transform([msg])
+pred = model.predict(msg_vec)[0]
+
+if pred == 1:
+    print("Prediction: SPAM")
 else:
-    print("\nNo valid colouring possible with these colors!")
+    print("Prediction: HAM (Not Spam)")

@@ -1,51 +1,22 @@
 # 1. Import libraries
 import pandas as pd
-from sklearn.model_selection import train_test_split
-from sklearn.compose import ColumnTransformer
-from sklearn.impute import SimpleImputer
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import OneHotEncoder
-from sklearn.tree import DecisionTreeClassifier
-from sklearn.metrics import confusion_matrix, accuracy_score, precision_score, recall_score, f1_score
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+from sklearn.preprocessing import StandardScaler
 
-# 2. Load the loan dataset
-data = pd.read_csv(r"C:\sarthak\code\college_codes\Aiml\SABO\Que 8\train.csv")
+# 2. Load Iris.csv and select the four measurements
+data = pd.read_csv("Que 8/Iris.csv")
+x = data.drop(columns="species")
+x = StandardScaler().fit_transform(x)
 
-# 3. Separate applicant details from the loan decision
-data = data[data["Loan_Status"].isin(["Y", "N"])]
-x = data.drop(columns=["Loan_ID", "Loan_Status"], errors="ignore")
-y = data["Loan_Status"]
+# 3. Group the flowers into three clusters
+model = KMeans(n_clusters=3, n_init=10, random_state=42)
+data["cluster"] = model.fit_predict(x)
 
-# 4. Split data into train and test sets
-x_train, x_test, y_train, y_test = train_test_split(
-    x, y, test_size=0.2, random_state=42, stratify=y
-)
+# 4. Evaluate the clusters
+print("Cluster sizes:\n", data["cluster"].value_counts().sort_index())
+print("Inertia:", round(model.inertia_, 3))
+print("Silhouette score:", round(silhouette_score(x, data["cluster"]), 3))
 
-# 5. Fill missing values and encode categories
-numbers = x_train.select_dtypes(include="number").columns
-categories = x_train.select_dtypes(exclude="number").columns
-
-category_steps = make_pipeline(
-    SimpleImputer(strategy="most_frequent"),
-    OneHotEncoder(handle_unknown="ignore")
-)
-preprocess = ColumnTransformer([
-    ("numbers", SimpleImputer(strategy="median"), numbers),
-    ("categories", category_steps, categories)
-])
-x_train = preprocess.fit_transform(x_train)
-x_test = preprocess.transform(x_test)
-
-# 6. Train the decision tree
-model = DecisionTreeClassifier(max_depth=4, min_samples_leaf=5, random_state=42)
-model.fit(x_train, y_train)
-
-# 7. Predict on test data
-y_pred = model.predict(x_test)
-
-# 8. Evaluate model performance (Y = approved)
-print("Confusion Matrix (N, Y):\n", confusion_matrix(y_test, y_pred, labels=["N", "Y"]))
-print("\nAccuracy :", round(accuracy_score(y_test, y_pred), 3))
-print("Precision:", round(precision_score(y_test, y_pred, pos_label="Y", zero_division=0), 3))
-print("Recall   :", round(recall_score(y_test, y_pred, pos_label="Y", zero_division=0), 3))
-print("F1-Score :", round(f1_score(y_test, y_pred, pos_label="Y", zero_division=0), 3))
+# Species is used only to compare the clusters after fitting.
+print("\nSpecies by cluster:\n", pd.crosstab(data["species"], data["cluster"]))

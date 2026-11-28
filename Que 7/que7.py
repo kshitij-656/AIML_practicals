@@ -1,52 +1,43 @@
 # 1. Import libraries
 import pandas as pd
 from sklearn.model_selection import train_test_split
-from sklearn.feature_extraction.text import CountVectorizer
-from sklearn.naive_bayes import MultinomialNB
-from sklearn.metrics import confusion_matrix, accuracy_score, precision_score, recall_score, f1_score
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
-# 2. Load the SMS dataset
-data = pd.read_csv(
-    r"C:\sarthak\code\college_codes\Aiml\SABO\Que 7\spam.csv",
-    encoding="latin-1"
-)[["v1", "v2"]]
-data.columns = ["label", "message"]
+# 2. Load the student scores dataset
+data = pd.read_csv("Que 7/student_scores.csv")
 
-# 3. Preprocess data (encode labels)
-data["label"] = data["label"].map({"ham": 0, "spam": 1})
-x = data["message"]
-y = data["label"]
+# 3. Separate study hours from scores
+x = data[["Hours"]]
+y = data["Scores"]
 
 # 4. Split data into train and test sets
 x_train, x_test, y_train, y_test = train_test_split(
-    x, y, test_size=0.25, random_state=42
+    x, y, test_size=0.2, random_state=42
 )
 
-# 5. Convert text to word count features
-vec = CountVectorizer()
-x_train_vec = vec.fit_transform(x_train)
-x_test_vec = vec.transform(x_test)
+# 5. Train the linear regression model
+model = LinearRegression()
+model.fit(x_train, y_train)
 
-# 6. Train Multinomial Naive Bayes model
-model = MultinomialNB()
-model.fit(x_train_vec, y_train)
+# 6. Predict test scores
+y_pred = model.predict(x_test)
+print(f"Score = {model.intercept_:.2f} + {model.coef_[0]:.2f} * Hours")
+results = pd.DataFrame({
+    "Hours": x_test["Hours"],
+    "Actual score": y_test,
+    "Predicted score": y_pred.round(2)
+})
+print(results.to_string(index=False))
 
-# 7. Predict on test data
-y_pred = model.predict(x_test_vec)
+# 7. Evaluate model performance
+mse = mean_squared_error(y_test, y_pred)
+print(f"\nMAE: {mean_absolute_error(y_test, y_pred):.3f}")
+print(f"MSE: {mse:.3f}")
+print(f"RMSE: {mse ** 0.5:.3f}")
+print(f"R-squared: {r2_score(y_test, y_pred):.3f}")
 
-# 8. Evaluate model performance
-print("Confusion Matrix:\n", confusion_matrix(y_test, y_pred))
-print("\nAccuracy :", round(accuracy_score(y_test, y_pred), 2))
-print("Precision:", round(precision_score(y_test, y_pred), 2))
-print("Recall   :", round(recall_score(y_test, y_pred), 2))
-print("F1-Score :", round(f1_score(y_test, y_pred), 2))
-
-# 9. Predict on user input SMS
-msg = input("\nEnter an SMS message to test: ")
-msg_vec = vec.transform([msg])
-pred = model.predict(msg_vec)[0]
-
-if pred == 1:
-    print("Prediction: SPAM")
-else:
-    print("Prediction: HAM (Not Spam)")
+# 8. Predict a score for the hours entered
+hours = float(input("\nEnter study hours [9.25]: ") or 9.25)
+score = model.predict(pd.DataFrame({"Hours": [hours]}))[0]
+print(f"Predicted score for {hours:g} study hours: {score:.2f}")

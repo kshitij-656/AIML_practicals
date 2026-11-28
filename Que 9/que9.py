@@ -1,43 +1,51 @@
 # 1. Import libraries
 import pandas as pd
+from scipy.sparse import csr_matrix
+from sklearn.feature_extraction.text import TfidfTransformer
+from sklearn.metrics import accuracy_score, confusion_matrix, precision_recall_fscore_support
 from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LinearRegression
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.svm import LinearSVC
 
-# 2. Load the student scores dataset
-data = pd.read_csv(r"C:\sarthak\code\college_codes\Aiml\SABO\Que 9\student_scores.csv")
 
-# 3. Separate study hours from scores
-x = data[["Hours"]]
-y = data["Scores"]
+# 2. Load the email dataset
+data = pd.read_csv("Que 9/emails/emails.csv")
+
+# 3. Separate the word counts and spam labels
+counts = data.drop(columns=["Prediction", "Email No."], errors="ignore")
+X = csr_matrix(counts.to_numpy(dtype="float32"))
+y = data["Prediction"]
 
 # 4. Split data into train and test sets
-x_train, x_test, y_train, y_test = train_test_split(
-    x, y, test_size=0.2, random_state=42
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
 )
 
-# 5. Train the linear regression model
-model = LinearRegression()
-model.fit(x_train, y_train)
+# 5. Convert word counts to TF-IDF features
+tfidf = TfidfTransformer(sublinear_tf=True)
+X_train = tfidf.fit_transform(X_train)
+X_test = tfidf.transform(X_test)
 
-# 6. Predict test scores
-y_pred = model.predict(x_test)
-print(f"Score = {model.intercept_:.2f} + {model.coef_[0]:.2f} * Hours")
-results = pd.DataFrame({
-    "Hours": x_test["Hours"],
-    "Actual score": y_test,
-    "Predicted score": y_pred.round(2)
-})
-print(results.to_string(index=False))
+# 6. Train and evaluate KNN and a linear SVM
+models = {
+    "KNN": KNeighborsClassifier(n_neighbors=5, metric="cosine", algorithm="brute"),
+    "Linear SVM": LinearSVC(random_state=42),
+}
+results = []
+print(f"Train emails: {len(y_train)} | Test emails: {len(y_test)}")
+print("0 = normal, 1 = spam")
+for name, model in models.items():
+    pred = model.fit(X_train, y_train).predict(X_test)
+    print(f"\n{name} confusion matrix (rows = actual, columns = predicted):")
+    print(confusion_matrix(y_test, pred, labels=[0, 1]))
+    precision, recall, f1, _ = precision_recall_fscore_support(
+        y_test, pred, average="binary", zero_division=0
+    )
+    results.append((name, accuracy_score(y_test, pred), precision, recall, f1))
 
-# 7. Evaluate model performance
-mse = mean_squared_error(y_test, y_pred)
-print(f"\nMAE: {mean_absolute_error(y_test, y_pred):.3f}")
-print(f"MSE: {mse:.3f}")
-print(f"RMSE: {mse ** 0.5:.3f}")
-print(f"R-squared: {r2_score(y_test, y_pred):.3f}")
-
-# 8. Predict a score for the hours entered
-hours = float(input("\nEnter study hours [9.25]: ") or 9.25)
-score = model.predict(pd.DataFrame({"Hours": [hours]}))[0]
-print(f"Predicted score for {hours:g} study hours: {score:.2f}")
+# 7. Compare the test scores
+print("\nTest performance for the spam class:")
+scores = pd.DataFrame(results, columns=["Model", "Accuracy", "Precision", "Recall", "F1"])
+print(scores.round(3).to_string(index=False))
+best_f1 = scores["F1"].max()
+print("Highest spam F1:", ", ".join(scores.loc[scores["F1"] == best_f1, "Model"]))
