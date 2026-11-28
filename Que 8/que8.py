@@ -1,22 +1,29 @@
 # 1. Import libraries
+import matplotlib.pyplot as plt
 import pandas as pd
 from sklearn.cluster import KMeans
-from sklearn.metrics import silhouette_score
 from sklearn.preprocessing import StandardScaler
 
 # 2. Load Iris.csv and select the four measurements
 data = pd.read_csv("Que 8/Iris.csv")
-x = data.drop(columns="species")
-x = StandardScaler().fit_transform(x)
+X = data[["sepal_length", "sepal_width", "petal_length", "petal_width"]]
+scaler = StandardScaler()
+X = scaler.fit_transform(X)
 
 # 3. Group the flowers into three clusters
-model = KMeans(n_clusters=3, n_init=10, random_state=42)
-data["cluster"] = model.fit_predict(x)
+model = KMeans(n_clusters=3, random_state=42, n_init=10)
+model.fit(X)
 
-# 4. Evaluate the clusters
-print("Cluster sizes:\n", data["cluster"].value_counts().sort_index())
-print("Inertia:", round(model.inertia_, 3))
-print("Silhouette score:", round(silhouette_score(x, data["cluster"]), 3))
+# 4. Print cluster labels and centers
+labels = model.labels_
+print("Cluster Labels:")
+print(labels)
+print("Cluster Centers:")
+print(model.cluster_centers_)
 
-# Species is used only to compare the clusters after fitting.
-print("\nSpecies by cluster:\n", pd.crosstab(data["species"], data["cluster"]))
+# 5. Plot the scaled sepal measurements
+plt.scatter(X[:, 0], X[:, 1], c=labels)
+plt.xlabel("Sepal Length (scaled)")
+plt.ylabel("Sepal Width (scaled)")
+plt.title("K-Means Clustering on Iris Dataset")
+plt.show()

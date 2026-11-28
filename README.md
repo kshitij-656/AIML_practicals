@@ -22,7 +22,7 @@ If pyenv reports that no Python version is selected, run `pyenv versions` to fin
 | 5 | Count words and train Multinomial Naive Bayes. Report the confusion matrix, accuracy, precision, recall, and F1. | `Que 5/spam.csv` |
 | 6 | Fill missing values, one-hot encode categories, and train a decision tree to predict loan approval. | `Que 6/train.csv` |
 | 7 | Fit a line from study hours to scores and report MAE, MSE, RMSE, and RÂ². | `Que 7/student_scores.csv` |
-| 8 | Scale the four Iris measurements, fit three K-Means clusters, and compare the clusters with the species labels after fitting. | `Que 8/Iris.csv` |
+| 8 | Scale the four Iris measurements, fit three K-Means clusters, print the labels and centers, and plot the clusters. | `Que 8/Iris.csv` |
 | 9 | Convert email word counts to TF-IDF and compare KNN and a linear SVM. | `Que 9/emails/emails.csv` |
 | 10 | Compare AdaBoost, Gradient Boosting, XGBoost, hard voting, and soft voting on the same Iris split. | `Que 8/Iris.csv` |
 | 11 | Match college questions by keywords, TF-IDF intent similarity, or both. | Choose a mode, ask a question, then type `bye` to exit |
@@ -30,6 +30,6 @@ If pyenv reports that no Python version is selected, run `pyenv versions` to fin
 | 13 | Solve N-Queens by backtracking and by branch and bound. The bound checks whether enough future rows can still take a queen. | Four queens by default |
 | 14 | Compare K-Means and Gaussian Mixture clustering with a test split and five-fold cross-validation. Use the best model to find the highest-spending segment. | `Que 14/Mall_Customers.csv` · [Kaggle dataset](https://www.kaggle.com/datasets/shwetabh123/mall-customers) |
 
-`Iris.csv` contains the 150 Iris observations distributed with scikit-learn. The `species` column is used for classification in Question 10 and for comparison after clustering in Question 8.
+`Iris.csv` contains the 150 Iris observations distributed with scikit-learn. Question 8 clusters the four measurements. Question 10 uses `species` as the classification label.
 
 The test sets in Questions 5 and 9 include some examples or feature rows that also occur in the training sets.
