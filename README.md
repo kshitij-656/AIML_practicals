@@ -23,7 +23,7 @@ If pyenv reports that no Python version is selected, run `pyenv versions` to fin
 | 6 | Fill missing values, one-hot encode categories, and train a decision tree to predict loan approval. | `Que 6/train.csv` |
 | 7 | Fit a line from study hours to scores and report MAE, MSE, RMSE, and RÂ². | `Que 7/student_scores.csv` |
 | 8 | Scale the four Iris measurements, fit three K-Means clusters, print the labels and centers, and plot the clusters. | `Que 8/Iris.csv` |
-| 9 | Convert email word counts to TF-IDF and compare KNN and a linear SVM. | `Que 9/emails/emails.csv` |
+| 9 | Compare KNN and a linear SVM on email word counts using accuracy and confusion matrices. | `Que 9/emails/emails.csv` |
 | 10 | Compare AdaBoost, Gradient Boosting, XGBoost, hard voting, and soft voting on the same Iris split. | `Que 8/Iris.csv` |
 | 11 | Match college questions by keywords, TF-IDF intent similarity, or both. | Choose a mode, ask a question, then type `bye` to exit |
 | 12 | Use Alpha-Beta pruning to find the optimal value of a two-player game tree. | Enter eight leaf values or press Enter for the defaults |

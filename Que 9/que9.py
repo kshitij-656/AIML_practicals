@@ -1,41 +1,45 @@
 # 1. Import libraries
 import pandas as pd
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.svm import SVC
-from sklearn.metrics import confusion_matrix, accuracy_score, precision_score, recall_score, f1_score
+from sklearn.metrics import accuracy_score, confusion_matrix
 
 # 2. Load the email dataset
 data = pd.read_csv("Que 9/emails/emails.csv")
+data = data.drop("Email No.", axis=1)
 
 # 3. Separate features and labels
-x = data.drop(columns=["Email No.", "Prediction"]).values
-y = data["Prediction"].values
+X = data.drop("Prediction", axis=1)
+y = data["Prediction"]
 
 # 4. Split data into train and test sets
-x_train, x_test, y_train, y_test = train_test_split(
-    x, y, test_size=0.2, random_state=42
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
 )
 
-# 5. Scale features
-sc = StandardScaler()
-x_train = sc.fit_transform(x_train)
-x_test = sc.transform(x_test)
+# 5. Train and evaluate KNN
+knn = KNeighborsClassifier(n_neighbors=5)
+knn.fit(X_train, y_train)
+knn_pred = knn.predict(X_test)
+knn_accuracy = accuracy_score(y_test, knn_pred)
+print("KNN Accuracy:", knn_accuracy)
+print("KNN Confusion Matrix:")
+print(confusion_matrix(y_test, knn_pred))
 
-# 6. Train and evaluate KNN and SVM
-models = {
-    "KNN": KNeighborsClassifier(n_neighbors=5),
-    "SVM": SVC(kernel="linear", random_state=42)
-}
+# 6. Train and evaluate SVM
+svm = SVC(kernel="linear")
+svm.fit(X_train, y_train)
+svm_pred = svm.predict(X_test)
+svm_accuracy = accuracy_score(y_test, svm_pred)
+print("\nSVM Accuracy:", svm_accuracy)
+print("SVM Confusion Matrix:")
+print(confusion_matrix(y_test, svm_pred))
 
-for name, model in models.items():
-    model.fit(x_train, y_train)
-    y_pred = model.predict(x_test)
-
-    print(f"\n--- {name} ---")
-    print("Confusion Matrix:\n", confusion_matrix(y_test, y_pred))
-    print("Accuracy :", round(accuracy_score(y_test, y_pred), 2))
-    print("Precision:", round(precision_score(y_test, y_pred), 2))
-    print("Recall   :", round(recall_score(y_test, y_pred), 2))
-    print("F1-Score :", round(f1_score(y_test, y_pred), 2))
+# 7. Compare the two models
+if knn_accuracy > svm_accuracy:
+    print("KNN performs better")
+elif svm_accuracy > knn_accuracy:
+    print("SVM performs better")
+else:
+    print("Both models have the same accuracy")
