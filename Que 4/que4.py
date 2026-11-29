@@ -1,12 +1,9 @@
 # Adjacency map of regions (Australia map)
 graph = {
-    'WA': ['NT', 'SA'],
-    'NT': ['WA', 'SA', 'Q'],
-    'SA': ['WA', 'NT', 'Q', 'NSW', 'V'],
-    'Q':  ['NT', 'SA', 'NSW'],
-    'NSW':['Q', 'SA', 'V'],
-    'V':  ['SA', 'NSW'],
-    'T':  []
+    'A': ['B', 'C'],
+    'B': ['A', 'C', 'D'],
+    'C': ['A', 'B', 'D'],
+    'D': ['B', 'C']
 }
 
 # Check if assigning color is valid

@@ -1,91 +1,59 @@
+# 5x5 Grid (0 = free, 1 = wall)
+grid = [
+    [0, 0, 0, 0, 0],
+    [0, 0, 1, 1, 0],
+    [0, 0, 1, 1, 0],
+    [0, 0, 0, 0, 1],
+    [0, 0, 1, 0, 0]
+]
 
-import heapq
-import math
-
-# 1. Define graph
-graph = {
-    'A': [('B', 1), ('C', 4)],
-    'B': [('D', 2), ('E', 5)],
-    'C': [('E', 1)],
-    'D': [('G', 3)],
-    'E': [('G', 2)],
-    'G': []
-}
-
-# 2. Define coordinates of nodes
-coordinates = {
-    'A': (0, 0),
-    'B': (1, 0),
-    'C': (0, 1),
-    'D': (2, 0),
-    'E': (1, 1),
-    'G': (3, 1)
-}
-
-# 3. Manhattan distance
+# Manhattan distance heuristic
 def manhattan(a, b):
-    x1, y1 = coordinates[a]
-    x2, y2 = coordinates[b]
-    return abs(x1 - x2) + abs(y1 - y2)
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
 
-# 4. Euclidean distance
+# Euclidean distance heuristic
 def euclidean(a, b):
-    x1, y1 = coordinates[a]
-    x2, y2 = coordinates[b]
-    return math.sqrt((x1-x2)**2 + (y1-y2)**2)
+    return ((a[0] - b[0])**2 + (a[1] - b[1])**2)**0.5
 
-# 5. A* Algorithm
-def astar(start, goal, heuristic):
-    queue = [(heuristic(start, goal), 0, start)]
-    cost = {start: 0}
-    parent = {start: None}
+# A* pathfinding function
+def astar(start, goal, h):
+    open_list = [(h(start, goal), start, [start])]
+    visited = []
 
-    while queue:
-        priority, current_cost, current = heapq.heappop(queue)
-
-        if current_cost != cost[current]:
-            continue
+    while open_list:
+        open_list.sort()
+        f, current, path = open_list.pop(0)
 
         if current == goal:
-            path = []
-            node = goal
+            return path, len(visited)
 
-            while node is not None:
-                path.append(node)
-                node = parent[node]
+        if current in visited:
+            continue
+        visited.append(current)
 
-            path.reverse()
-            return path, cost[goal]
+        # Check 4-directional neighbors
+        for dx, dy in [(0, 1), (1, 0), (0, -1), (-1, 0)]:
+            x = current[0] + dx
+            y = current[1] + dy
+            next_pos = (x, y)
 
-        for neighbor, weight in graph[current]:
-            new_cost = current_cost + weight
+            if 0 <= x < 5 and 0 <= y < 5 and grid[x][y] == 0 and next_pos not in visited:
+                g = len(path)
+                open_list.append((g + h(next_pos, goal), next_pos, path + [next_pos]))
 
-            if neighbor not in cost or new_cost < cost[neighbor]:
-                cost[neighbor] = new_cost
-                parent[neighbor] = current
+    return None, len(visited)
 
-                new_priority = new_cost + heuristic(neighbor, goal)
-                heapq.heappush(
-                    queue, (new_priority, new_cost, neighbor)
-                )
+# Take start and goal input
+sx, sy = map(int, input("Enter start row and col (e.g. 0 0): ").split())
+gx, gy = map(int, input("Enter goal row and col (e.g. 4 4): ").split())
+start, goal = (sx, sy), (gx, gy)
 
-    return None
+# Run and compare both heuristics
+p1, n1 = astar(start, goal, manhattan)
+p2, n2 = astar(start, goal, euclidean)
 
-# 6. Run A* with both heuristics
-result1 = astar('A', 'G', manhattan)
-result2 = astar('A', 'G', euclidean)
+print("\nManhattan Path:", p1)
+print("Steps:", len(p1) - 1, "| Visited Nodes:", n1)
 
-# 7. Compare results
-print("A* using Manhattan Distance:")
-print("Path:", result1[0])
-print("Cost:", result1[1])
-
-print("\nA* using Euclidean Distance:")
-print("Path:", result2[0])
-print("Cost:", result2[1])
-
-print("\nComparison:")
-if result1[1] == result2[1]:
-    print("Both heuristics found the same path cost.")
-else:
-    print("Both heuristics found different path costs.")
+print("\nEuclidean Path:", p2)
+print("Steps:", len(p2) - 1, "| Visited Nodes:", n2)
