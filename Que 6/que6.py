@@ -8,7 +8,7 @@ from sklearn.metrics import confusion_matrix, accuracy_score, precision_score, r
 data = pd.read_csv("Que 6/train.csv")
 
 # 3. Clean missing values and encode text columns
-data = data.drop(columns=["Loan_ID"], errors="ignore").dropna()
+data = data.drop(columns=["Loan_ID"]).dropna()
 data["Loan_Status"] = data["Loan_Status"].map({"Y": 1, "N": 0})
 data = pd.get_dummies(data, drop_first=True)
 
