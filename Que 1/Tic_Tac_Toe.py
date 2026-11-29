@@ -1,93 +1,60 @@
-# Initialize 1D board
-board = [' ' for _ in range(9)]
+board = [" "]*9
+wins = [(0,1,2),(3,4,5),(6,7,8),(0,3,6),(1,4,7),(2,5,8),(0,4,8),(2,4,6)]
 
-# Print the 3x3 board
-def display():
-    for i in range(0, 9, 3):
-        print(board[i], "|", board[i+1], "|", board[i+2])
-    print()
+def check():
+    for a,b,c in wins:
+        if board[a]==board[b]==board[c]!=" ":
+            return board[a]
+    return None
 
-# Check if a player won
-def check_win(player):
-    wins = [(0,1,2), (3,4,5), (6,7,8),
-            (0,3,6), (1,4,7), (2,5,8),
-            (0,4,8), (2,4,6)]
-    for a, b, c in wins:
-        if board[a] == board[b] == board[c] == player:
-            return True
-    return False
-
-# Minimax algorithm to score moves
-def minimax(is_max):
-    if check_win('O'):
+def minimax(player):
+    if check()=="O":
         return 1
-    if check_win('X'):
+    if check()=="X":
         return -1
-    if ' ' not in board:
+    if " " not in board:
         return 0
-
-    if is_max:
-        best = -100
-        for i in range(9):
-            if board[i] == ' ':
-                board[i] = 'O'
-                score = minimax(False)
-                board[i] = ' '
-                best = max(best, score)
-        return best
-    else:
-        best = 100
-        for i in range(9):
-            if board[i] == ' ':
-                board[i] = 'X'
-                score = minimax(True)
-                board[i] = ' '
-                best = min(best, score)
-        return best
-
-# Find best move for AI
-def best_move():
-    best_score = -100
-    move = -1
+    
+    scores = [ ]
     for i in range(9):
-        if board[i] == ' ':
-            board[i] = 'O'
-            score = minimax(False)
-            board[i] = ' '
-            if score > best_score:
-                best_score = score
-                move = i
-    return move
-
-# Main game loop
-print("You are X, Computer is O. Positions 0-8")
-display()
+        if board[i]==" ":
+            board[i]=player
+            next_player="X" if player=="O" else "O"
+            scores.append(minimax(next_player))
+            board[i]=" "
+    return max(scores) if player=="O" else min(scores)
 
 while True:
-    # Take human move
-    pos = int(input("Enter position (0-8): "))
-    if pos < 0 or pos > 8 or board[pos] != ' ':
-        print("Invalid move! Try again.")
-        continue
-    board[pos] = 'X'
-    display()
+    for i in range(0,9,3):
+        print(board[i:i+3])
+    p=int(input("Enter position(1-9): ")) - 1
+    board[p]="X"
 
-    if check_win('X'):
-        print("You Win!")
+    if check()=="X":
+        print("You Win")
         break
-    if ' ' not in board:
-        print("Draw!")
+    if " " not in board:
+        print("Draw")
         break
 
-    # Make AI move
-    move = best_move()
-    board[move] = 'O'
-    print("Computer chooses:", move)
-    display()
+    best = -2
+    move = 0
 
-    if check_win('O'):
-        print("Computer Wins!")
+    for i in range(9):
+        if board[i]==" ":
+            board[i]="O"
+            score=minimax("X")
+            board[i]=" "
+
+            if score>best:
+                best=score
+                move=i
+
+    board[move]="O"
+    if check()=="O":
+        print("Computer Wins")
         break
-    if ' ' not in board:
-        print("Draw!")
+
+    if " " not in board:
+        print("Draw")
         break
