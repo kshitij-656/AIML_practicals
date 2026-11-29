@@ -1,48 +1,27 @@
-# Alpha-Beta pruning on a two-player game tree with 8 leaves
-def alpha_beta(depth, node_index, is_max, values, alpha, beta):
-    # Base case: reached a leaf node
-    if depth == 3:
-        return values[node_index]
+def alphabeta(values, depth, alpha, beta, maximize):
+    if depth == 0:
+        return values[0]
 
-    if is_max:
-        best = float('-inf')
-        for i in range(2):
-            val = alpha_beta(depth + 1, node_index * 2 + i, False, values, alpha, beta)
-            best = max(best, val)
+    best = -999 if maximize else 999
+
+    for v in values:
+        if maximize:
+            best = max(best, v)
             alpha = max(alpha, best)
-            if alpha >= beta:
-                break
-        return best
-    else:
-        best = float('inf')
-        for i in range(2):
-            val = alpha_beta(depth + 1, node_index * 2 + i, True, values, alpha, beta)
-            best = min(best, val)
+        else:
+            best = min(best, v)
             beta = min(beta, best)
-            if alpha >= beta:
-                break
-        return best
 
+        if alpha >= beta:
+            break
 
-# Take 8 leaf node values from user
-print("Enter 8 leaf node values separated by space (or press Enter for default):")
-raw = input("Values (e.g. 8 6 7 5 2 9 4 1): ").strip()
+    return best
 
-if raw:
-    try:
-        values = list(map(int, raw.split()))
-    except ValueError:
-        raise SystemExit("Enter 8 integers separated by spaces.")
-else:
-    values = [8, 6, 7, 5, 2, 9, 4, 1]
+leaves = [[3, 5], [2, 9],[7,6],[11,10]]
 
-if len(values) != 8:
-    raise SystemExit("Enter exactly 8 leaf values.")
+alpha, beta = -999, 999
 
-# Run Alpha-Beta search
-alpha = float('-inf')
-beta = float('inf')
-result = alpha_beta(0, 0, True, values, alpha, beta)
+for v in leaves:
+    alpha = max(alpha, alphabeta(v, 1, alpha, beta, False))
 
-print("\nLeaf Node Values:", values)
-print("Optimal Value:", result)
+print("Best value:", alpha)
